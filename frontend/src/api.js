@@ -30,3 +30,12 @@ export const getDocumentContent = async (filename) => {
   const response = await axios.get(`${API_URL}/documents/${filename}`);
   return response.data;
 };
+
+export const sendChat = async (message, selectedFiles, history) => {
+  const response = await axios.post(`${API_URL}/chat`, {
+    message,
+    selected_files: selectedFiles,
+    history
+  });
+  return response.data;
+};

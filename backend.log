@@ -1,23 +1,17 @@
-INFO:     Will watch for changes in these directories: ['/app/backend']
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     Started reloader process [7595] using WatchFiles
-INFO:     Started server process [7853]
-INFO:     Waiting for application startup.
-INFO:     Application startup complete.
-Extracting content from uploads/a7d821da-dbd7-4c49-a3a6-21e7eed43be6_test.txt (txt)
-Chunking text...
-Indexing documents...
-Using device: cpu for embeddings
-INFO:     127.0.0.1:60562 - "POST /upload HTTP/1.1" 200 OK
-Using device: cpu for embeddings
-INFO:     127.0.0.1:33630 - "GET /search?q=stateful HTTP/1.1" 200 OK
-WARNING:  WatchFiles detected changes in 'main.py'. Reloading...
 INFO:     Shutting down
 INFO:     Waiting for application shutdown.
 INFO:     Application shutdown complete.
-INFO:     Finished server process [7853]
-INFO:     Started server process [12689]
+INFO:     Finished server process [25438]
+INFO:     Stopping reloader process [24466]
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [25514] using WatchFiles
+INFO:     Started server process [25796]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
-INFO:     127.0.0.1:34962 - "GET /documents HTTP/1.1" 200 OK
-INFO:     127.0.0.1:34962 - "GET /documents HTTP/1.1" 200 OK
+Extracting content from uploads/6ccdbb46-cd09-48f6-a168-2c9cce313868_gemini.txt (txt)
+Chunking text...
+Indexing documents...
+INFO:     127.0.0.1:34192 - "POST /upload HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46528 - "GET /documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46528 - "GET /documents HTTP/1.1" 200 OK

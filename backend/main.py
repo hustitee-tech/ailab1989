@@ -1,14 +1,16 @@
 import os
 import shutil
 import uuid
-from typing import List, Optional
-from fastapi import FastAPI, UploadFile, File, HTTPException, Query
+from typing import List, Optional, Dict
+from fastapi import FastAPI, UploadFile, File, HTTPException, Query, Body
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader
+from langchain_core.messages import HumanMessage, AIMessage
 
-from workflow import app as graph_app
-from rag_core import get_vectorstore
+from workflow import app as ingest_app
+from agent_graph import app as agent_app
+from rag_core import get_vectorstore, add_documents
 
 app = FastAPI(title="LangGraph RAG Backend")
 
@@ -34,6 +36,11 @@ class SearchResult(BaseModel):
     source: str
     score: Optional[float] = None
 
+class ChatRequest(BaseModel):
+    message: str
+    selected_files: List[str] = []
+    history: List[Dict[str, str]] = []
+
 @app.post("/upload")
 async def upload_file(file: UploadFile = File(...)):
     filename = file.filename
@@ -52,18 +59,20 @@ async def upload_file(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not save file: {str(e)}")
 
-    # Trigger LangGraph Workflow
+    # Trigger Ingestion LangGraph Workflow
     initial_state = {
         "file_path": file_path,
-        "filename": unique_filename, # Use unique filename for consistency in DB metadata
+        "filename": unique_filename,
         "file_type": file_ext,
         "status": "started"
     }
 
-    result = graph_app.invoke(initial_state)
+    result = ingest_app.invoke(initial_state)
 
     if result.get("status") == "error":
         raise HTTPException(status_code=500, detail=result.get("error"))
+
+    # Ingest app adds to Chroma, which logic in rag_core also updates BM25 cache
 
     return {
         "message": "File processed successfully",
@@ -72,6 +81,38 @@ async def upload_file(file: UploadFile = File(...)):
         "chunks_count": len(result.get("chunks", [])),
         "ids": result.get("ids")
     }
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    # Convert history to LangChain format
+    messages = []
+    for msg in request.history:
+        if msg["role"] == "user":
+            messages.append(HumanMessage(content=msg["content"]))
+        elif msg["role"] == "assistant":
+            messages.append(AIMessage(content=msg["content"]))
+
+    # Add current message
+    messages.append(HumanMessage(content=request.message))
+
+    initial_state = {
+        "messages": messages,
+        "selected_files": request.selected_files,
+        "context": "",
+        "intent": ""
+    }
+
+    try:
+        result = agent_app.invoke(initial_state)
+        last_message = result["messages"][-1]
+
+        return {
+            "response": last_message.content,
+            "intent": result.get("intent", "unknown")
+        }
+    except Exception as e:
+        print(f"Error in chat endpoint: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/search", response_model=List[SearchResult])
 async def search(q: str = Query(..., description="Search query"), k: int = 4):
